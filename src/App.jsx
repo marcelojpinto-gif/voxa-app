@@ -1,52 +1,287 @@
-function VoxaLogo({ dark = false }) {
-  const mainColor = dark ? '#FFFFFF' : '#090D16';
+import React, { useState, useEffect } from 'react';
+import {
+  Play,
+  Sparkles,
+  CheckCircle2,
+  ArrowRight,
+  Users,
+  DollarSign,
+  Film,
+  Crown,
+  ShoppingBag,
+  Copy,
+  Check,
+  Layers,
+  Loader2,
+  AlertCircle,
+  Globe,
+  Send,
+  Heart,
+  MessageCircle,
+  Bookmark,
+  Home,
+  Clapperboard,
+  User,
+  ArrowLeft,
+  X,
+  Music2,
+  CheckCheck,
+  Volume2,
+  VolumeX,
+  PlusSquare,
+  ShieldCheck,
+  FileText,
+  BadgeCheck,
+  Search,
+  Bell,
+  SlidersHorizontal,
+  ExternalLink,
+  Clock,
+  QrCode,
+  Wallet
+} from 'lucide-react';
 
-  return (
-    <svg
-      viewBox="0 0 176 48"
-      className="h-7 w-auto select-none shrink-0"
-      aria-label="Voxa"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      {/* Detalhe superior vermelho do V */}
-      <path
-        d="M3 10.5C11 10.5 16.5 15.5 22.5 25.5L32.5 10.5H24.5L21 16.2C17.2 11.5 11.5 10.5 3 10.5Z"
-        fill="#DC2626"
-      />
-      {/* Base principal do V */}
-      <path
-        d="M10.5 18.5L22.5 40.5L40 10.5H32.2L22.5 27.5L16.5 18.5H10.5Z"
-        fill={mainColor}
-      />
-      {/* Letra O */}
-      <circle
-        cx="61"
-        cy="26"
-        r="12.5"
-        stroke={mainColor}
-        strokeWidth="6.5"
-      />
-      {/* Letra X */}
-      <path
-        d="M84 13.5L108 38.5M108 13.5L84 38.5"
-        stroke={mainColor}
-        strokeWidth="6.5"
-        strokeLinecap="butt"
-      />
-      {/* Letra A */}
-      <circle
-        cx="131"
-        cy="26"
-        r="12.5"
-        stroke={mainColor}
-        strokeWidth="6.5"
-      />
-      <path
-        d="M143.5 13.5V38.5"
-        stroke={mainColor}
-        strokeWidth="6.5"
-      />
-    </svg>
-  );
-}
+const LANGUAGES = [
+  { code: 'pt-BR', label: 'Português (BR)', flag: '🇧🇷', dir: 'ltr' },
+  { code: 'en', label: 'English', flag: '🇺🇸', dir: 'ltr' },
+  { code: 'es', label: 'Español', flag: '🇪🇸', dir: 'ltr' },
+  { code: 'zh', label: '中文 (简体)', flag: '🇨🇳', dir: 'ltr' },
+  { code: 'hi', label: 'हिन्दी', flag: '🇮🇳', dir: 'ltr' },
+  { code: 'ar', label: 'العربية', flag: '🇸🇦', dir: 'rtl' },
+  { code: 'fr', label: 'Français', flag: '🇫🇷', dir: 'ltr' },
+  { code: 'de', label: 'Deutsch', flag: '🇩🇪', dir: 'ltr' },
+  { code: 'ja', label: '日本語', flag: '🇯🇵', dir: 'ltr' },
+  { code: 'ko', label: '한국어', flag: '🇰🇷', dir: 'ltr' }
+];
+
+const TRANSLATIONS = {
+  'pt-BR': {
+    beta: 'Acesso Antecipado 2026',
+    navHow: 'Arquitetura',
+    navMonetization: 'Monetização',
+    navLiveApp: 'Explorar Plataforma',
+    navCta: 'Reservar @arroba',
+    badge: 'Plataforma Unificada • Vídeo Curto, Longo & Comunidade',
+    heroTitle1: 'A agilidade do feed.',
+    heroTitle2: 'A profundidade do cinema.',
+    heroSub:
+      'O Voxa elimina a fragmentação de audiência. Publique fotos, Status laterais e Reels que convertem com um toque em vídeos 4K completos, clube de assinantes e loja integrada.',
+    ctaPrimary: 'Solicitar Convite Fundador',
+    ctaOpenApp: 'Abrir Demonstração Interativa',
+    creatorsJoined: '1.420 criadores e estúdios na lista de verificação',
+    demoCinemaActive: 'PLAYER 4K HDR • MODO ESTÚDIO',
+    demoFeedActive: 'FEED HÍBRIDO • DESCOBERTA',
+    demoClipTag: 'CORTE • 00:45',
+    demoClipTitle: 'O microfone de R$ 200 que superou o equipamento de estúdio no teste cego',
+    demoWatchFull: 'Assistir completo (14:20)',
+    demoHint: 'Alterne entre o corte curto e o player 4K completo sem perder o ponto de reprodução.',
+    demoResumed: 'Sincronizado em 04:18',
+    demoStat1Label: 'Capítulos',
+    demoStat1Val: '5 seções',
+    demoStat2Label: 'Catálogo',
+    demoStat2Val: '3 itens',
+    demoStat3Label: 'Retenção Média',
+    demoStat3Val: '78,4%',
+    pillarsTitle: 'Projetado para criadores que levam o ofício a sério.',
+    pillarsSub: 'Uma infraestrutura única que respeita o tempo da audiência e maximiza o valor de cada produção.',
+    p1Title: 'Transição Nativa Corte → Completo',
+    p1Desc: 'Cada corte curto publicado no feed ou Reels carrega o marcador exato do vídeo longo, abrindo o player 4K sem links externos.',
+    p2Title: 'Status Lateral & Direct Contextual',
+    p2Desc: 'Atualizações em tempo real organizadas em uma barra lateral dedicada, preservando a limpeza visual do feed principal.',
+    p3Title: 'Economia Tripla & Repasse Pix',
+    p3Desc: 'Combine receita de mídia (AdSense), recorrência no Clube de Membros (90% direto via Pix) e vitrine de produtos.',
+    calcBadge: 'Projeção Financeira',
+    calcTitle: 'Simulador de Receita Unificada',
+    calcViewsLabel: 'Alcance mensal consolidado (Vídeos + Reels)',
+    calcMembersLabel: 'Membros recorrentes no Clube (R$ 19,90/mês)',
+    calcEstTitle: 'Faturamento Mensal Projetado',
+    calcPerMonth: '/mês',
+    calcRow1: 'Receita de Mídia & Views',
+    calcRow2: 'Clube de Membros (90% líquido)',
+    calcRow3: 'Vitrine & Afiliados',
+    currency: 'R$',
+    viewRate: 14,
+    memberPrice: 19.9,
+    shopRate: 8.5,
+    waitBadge: 'Programa Fundadores • Lote 01',
+    waitTitle: 'Garanta a propriedade do seu @usuário',
+    waitSub: 'Criadores selecionados no Lote 01 operam com 0% de taxa administrativa no Clube e na Loja durante os primeiros 6 meses.',
+    roleCreator: 'Criador / Estúdio',
+    roleViewer: 'Espectador / Membro',
+    emailLabel: 'E-mail profissional ou pessoal',
+    emailPlaceholder: 'nome@dominio.com',
+    handleLabel: '@usuário desejado',
+    handlePlaceholder: '@seuperfil',
+    submitBtn: 'Confirmar Reserva Prioritária',
+    submittingBtn: 'Processando registro...',
+    successTitle: 'Reserva confirmada com sucesso',
+    successDesc: 'Seu registro foi protocolado na fila de verificação. Posição atual: #1.421.',
+    copyBtn: 'Compartilhar convite',
+    copiedBtn: 'Link copiado',
+    anotherBtn: 'Novo registro',
+    errorMsg: 'Falha na comunicação com o servidor. Tente novamente em instantes.',
+    terms: 'Termos de Serviço',
+    privacy: 'Privacidade & LGPD',
+    footer: '© 2026 Voxa Social Inc. Todos os direitos reservados.'
+  },
+  en: {
+    beta: 'Early Access 2026',
+    navHow: 'Architecture',
+    navMonetization: 'Monetization',
+    navLiveApp: 'Explore Platform',
+    navCta: 'Reserve @handle',
+    badge: 'Unified Platform • Short-Form, Cinema 4K & Community',
+    heroTitle1: 'The speed of a feed.',
+    heroTitle2: 'The depth of cinema.',
+    heroSub:
+      'Voxa eliminates audience fragmentation. Publish photos, side-docked Status, and Reels that transition seamlessly into full 4K videos, paid memberships, and built-in commerce.',
+    ctaPrimary: 'Request Founder Invite',
+    ctaOpenApp: 'Launch Interactive Demo',
+    creatorsJoined: '1,420 creators and studios on the verification waitlist',
+    demoCinemaActive: '4K HDR PLAYER • STUDIO MODE',
+    demoFeedActive: 'HYBRID FEED • DISCOVERY',
+    demoClipTag: 'CLIP • 00:45',
+    demoClipTitle: 'The $40 microphone that outperformed a studio setup in a blind test',
+    demoWatchFull: 'Watch full video (14:20)',
+    demoHint: 'Switch between the short clip and the full 4K player without losing playback timestamp.',
+    demoResumed: 'Synced at 04:18',
+    demoStat1Label: 'Chapters',
+    demoStat1Val: '5 sections',
+    demoStat2Label: 'Catalog',
+    demoStat2Val: '3 items',
+    demoStat3Label: 'Avg. Retention',
+    demoStat3Val: '78.4%',
+    pillarsTitle: 'Engineered for creators who take their craft seriously.',
+    pillarsSub: 'A single infrastructure that respects audience attention and maximizes the value of every production.',
+    p1Title: 'Native Clip → Full Video Funnel',
+    p1Desc: 'Every short clip carries the exact timestamp of the long-form video, expanding into 4K playback without external links.',
+    p2Title: 'Side Status Dock & Contextual Direct',
+    p2Desc: 'Real-time updates organized in a dedicated sidebar, keeping the primary feed clean and focused.',
+    p3Title: 'Transparent Triple Economy',
+    p3Desc: 'Combine ad revenue, recurring Club memberships (90% creator share), and integrated product showcases.',
+    calcBadge: 'Financial Projection',
+    calcTitle: 'Unified Revenue Simulator',
+    calcViewsLabel: 'Consolidated monthly reach (Videos + Reels)',
+    calcMembersLabel: 'Recurring Club members ($5/mo)',
+    calcEstTitle: 'Projected Monthly Revenue',
+    calcPerMonth: '/mo',
+    calcRow1: 'Media & Ad Revenue',
+    calcRow2: 'Member Club (90% net)',
+    calcRow3: 'Storefront & Affiliates',
+    currency: '$',
+    viewRate: 4.5,
+    memberPrice: 5,
+    shopRate: 2.8,
+    waitBadge: 'Founders Program • Batch 01',
+    waitTitle: 'Claim ownership of your @handle',
+    waitSub: 'Selected Batch 01 creators operate with 0% platform fees on Club memberships and Storefront sales for the first 6 months.',
+    roleCreator: 'Creator / Studio',
+    roleViewer: 'Viewer / Member',
+    emailLabel: 'Work or personal email',
+    emailPlaceholder: 'name@domain.com',
+    handleLabel: 'Desired @handle',
+    handlePlaceholder: '@yourhandle',
+    submitBtn: 'Confirm Priority Reservation',
+    submittingBtn: 'Processing registration...',
+    successTitle: 'Reservation confirmed',
+    successDesc: 'Your request has been logged in our verification queue. Current position: #1,421.',
+    copyBtn: 'Share invite link',
+    copiedBtn: 'Link copied',
+    anotherBtn: 'New registration',
+    errorMsg: 'Server communication failed. Please try again shortly.',
+    terms: 'Terms of Service',
+    privacy: 'Privacy Policy',
+    footer: '© 2026 Voxa Social Inc. All rights reserved.'
+  },
+  es: {
+    beta: 'Acceso Anticipado 2026',
+    navHow: 'Arquitectura',
+    navMonetization: 'Monetización',
+    navLiveApp: 'Explorar Plataforma',
+    navCta: 'Reservar @usuario',
+    badge: 'Plataforma Unificada • Cortos, Cine 4K y Comunidad',
+    heroTitle1: 'La agilidad del feed.',
+    heroTitle2: 'La profundidad del cine.',
+    heroSub: 'Voxa elimina la fragmentación de audiencia. Publica fotos, Estados laterales y Reels que se convierten con un toque en videos 4K completos.',
+    ctaPrimary: 'Solicitar Invitación Fundador',
+    ctaOpenApp: 'Abrir Demostración Interactiva',
+    creatorsJoined: '1.420 creadores y estudios en lista de verificación',
+    demoCinemaActive: 'REPRODUCTOR 4K HDR • MODO ESTUDIO',
+    demoFeedActive: 'FEED HÍBRIDO • DESCUBRIMIENTO',
+    demoClipTag: 'CLIP • 00:45',
+    demoClipTitle: 'El micrófono de $40 que superó al equipo de estudio en prueba ciega',
+    demoWatchFull: 'Ver completo (14:20)',
+    demoHint: 'Alterna entre el clip corto y el reproductor 4K completo sin perder el minuto exacto.',
+    demoResumed: 'Sincronizado en 04:18',
+    demoStat1Label: 'Capítulos',
+    demoStat1Val: '5 secciones',
+    demoStat2Label: 'Catálogo',
+    demoStat2Val: '3 artículos',
+    demoStat3Label: 'Retención Media',
+    demoStat3Val: '78,4%',
+    pillarsTitle: 'Diseñado para creadores que toman su oficio en serio.',
+    pillarsSub: 'Una infraestructura única que respeta el tiempo de la audiencia.',
+    p1Title: 'Transición Nativa Clip → Completo',
+    p1Desc: 'Cada clip corto abre el video largo en el segundo exacto sin enlaces externos.',
+    p2Title: 'Estados Laterales y Direct Contextual',
+    p2Desc: 'Actualizaciones en tiempo real en una barra lateral dedicada.',
+    p3Title: 'Economía Triple Transparente',
+    p3Desc: 'Combina ingresos publicitarios, membresías (90% creador) y tienda integrada.',
+    calcBadge: 'Proyección Financiera',
+    calcTitle: 'Simulador de Ingresos Unificados',
+    calcViewsLabel: 'Alcance mensual consolidado',
+    calcMembersLabel: 'Miembros recurrentes ($5/mes)',
+    calcEstTitle: 'Facturación Mensual Proyectada',
+    calcPerMonth: '/mes',
+    calcRow1: 'Ingresos por Vistas',
+    calcRow2: 'Club de Miembros (90% neto)',
+    calcRow3: 'Tienda y Afiliados',
+    currency: '$',
+    viewRate: 4.5,
+    memberPrice: 5,
+    shopRate: 2.8,
+    waitBadge: 'Programa Fundadores • Lote 01',
+    waitTitle: 'Asegura la propiedad de tu @usuario',
+    waitSub: 'Los creadores del Lote 01 operan con 0% de comisión durante los primeros 6 meses.',
+    roleCreator: 'Creador / Estudio',
+    roleViewer: 'Espectador / Miembro',
+    emailLabel: 'Correo electrónico',
+    emailPlaceholder: 'nombre@dominio.com',
+    handleLabel: '@usuario deseado',
+    handlePlaceholder: '@tuperfil',
+    submitBtn: 'Confirmar Reserva Prioritaria',
+    submittingBtn: 'Procesando registro...',
+    successTitle: 'Reserva confirmada',
+    successDesc: 'Tu registro fue procesado. Posición actual: #1.421.',
+    copyBtn: 'Compartir invitación',
+    copiedBtn: 'Enlace copiado',
+    anotherBtn: 'Nuevo registro',
+    errorMsg: 'Error de comunicación. Inténtalo de nuevo.',
+    terms: 'Términos de Servicio',
+    privacy: 'Privacidad',
+    footer: '© 2026 Voxa Social Inc. Todos los derechos reservados.'
+  },
+  zh: {
+    beta: '2026 抢先体验版',
+    navHow: '产品架构',
+    navMonetization: '商业变现',
+    navLiveApp: '体验交互平台',
+    navCta: '预留 @用户名',
+    badge: '一体化内容平台 • 短视频、4K 长片与创作者社区',
+    heroTitle1: '信息流的敏捷体验，',
+    heroTitle2: '电影级的深度沉浸。',
+    heroSub: 'Voxa 彻底解决受众割裂问题。发布图文、侧边动态与短视频，一键无缝衔接 4K 完整正片、会员订阅与内置商店。',
+    ctaPrimary: '申请创始创作者邀请',
+    ctaOpenApp: '启动交互演示',
+    creatorsJoined: '已有 1,420 位创作者与工作室加入认证名单',
+    demoCinemaActive: '4K HDR 播放器 • 工作室模式',
+    demoFeedActive: '混合信息流 • 发现模式',
+    demoClipTag: '精选片段 • 00:45',
+    demoClipTitle: '这款仅售 40 美元的麦克风在盲测中击败了专业录音棚设备',
+    demoWatchFull: '观看完整版 (14:20)',
+    demoHint: '在短视频片段与 4K 完整播放器之间自由切换，精准同步播放进度。',
+    demoResumed: '已同步至 04:18',
+    demoStat1Label: '内容章节',
+    demoStat1Val: '5 个部分',
+    demoStat2Label: '关联商品',
+    demoStat2Val: '
