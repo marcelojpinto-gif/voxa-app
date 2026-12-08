@@ -1,4 +1,4 @@
-{
+"@supabase/supabase-js": "^2.49.1",{
   "name": "voxa-app",
   "private": true,
   "version": "1.0.0",
