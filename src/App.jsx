@@ -36,7 +36,8 @@ import {
   Bell,
   SlidersHorizontal,
   ExternalLink,
-  Clock
+  Clock,
+  Youtube
 } from 'lucide-react';
 
 const LANGUAGES = [
@@ -81,7 +82,7 @@ const TRANSLATIONS = {
     demoStat3Label: 'Retenção Média',
     demoStat3Val: '78,4%',
     pillarsTitle: 'Projetado para criadores que levam o ofício a sério.',
-    pillarsSub: 'Uma infraestrutura única queita o tempo da audiência e maximiza o valor de cada produção.',
+    pillarsSub: 'Uma infraestrutura única que respeita o tempo da audiência e maximiza o valor de cada produção.',
     p1Title: 'Transição Nativa Corte → Completo',
     p1Desc: 'Cada corte curto publicado no feed ou Reels carrega o marcador exato do vídeo longo, abrindo o player 4K sem links externos.',
     p2Title: 'Status Lateral & Direct Contextual',
@@ -740,6 +741,15 @@ const TRANSLATIONS = {
 const DEMO_VIDEO_URL =
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
 
+// Extrai o ID de links do YouTube (watch, shorts, youtu.be, embed)
+function extractYouTubeId(url) {
+  if (!url) return null;
+  const regExp =
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  const match = url.trim().match(regExp);
+  return match ? match[1] : null;
+}
+
 const INITIAL_STORIES = [
   {
     id: 's1',
@@ -797,6 +807,7 @@ const INITIAL_REELS = [
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
     image: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    youtubeId: null,
     title: 'O microfone de R$ 200 que superou o modelo de estúdio de R$ 2.500 no teste cego de espectro.',
     audio: 'Áudio Master 24-bit • lucasrocha.tech',
     likes: 24800,
@@ -819,6 +830,7 @@ const INITIAL_REELS = [
     avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
     image: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=900&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+    youtubeId: null,
     title: 'Como construir contraste cinematográfico em cenas noturnas usando apenas uma fonte LED portátil.',
     audio: 'Tokyo Night Score • Voxa Studio',
     likes: 51200,
@@ -987,25 +999,28 @@ function VoxaInteractiveApp({ onBackToLanding }) {
   const [isMuted, setIsMuted] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [currentUser, setCurrentUser] = useLocalState('voxa_user_v2', {
+  const [currentUser, setCurrentUser] = useLocalState('voxa_user_v3', {
     name: 'Marcelo Pinto',
     handle: '@marcelo.voxa',
     bio: 'Fundador • Arquitetura de produto e produção audiovisual em 4K.',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'
   });
 
-  const [stories, setStories] = useLocalState('voxa_stories_v2', INITIAL_STORIES);
-  const [reels, setReels] = useLocalState('voxa_reels_v2', INITIAL_REELS);
-  const [chats, setChats] = useLocalState('voxa_chats_v2', INITIAL_CHATS);
-  const [likedIds, setLikedIds] = useLocalState('voxa_likes_v2', {});
+  const [stories, setStories] = useLocalState('voxa_stories_v3', INITIAL_STORIES);
+  const [reels, setReels] = useLocalState('voxa_reels_v3', INITIAL_REELS);
+  const [chats, setChats] = useLocalState('voxa_chats_v3', INITIAL_CHATS);
+  const [likedIds, setLikedIds] = useLocalState('voxa_likes_v3', {});
 
   const [showDirect, setShowDirect] = useState(false);
   const [selectedChatId, setSelectedChatId] = useState('c1');
   const [chatInput, setChatInput] = useState('');
 
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [postType, setPostType] = useState('status');
+  const [postType, setPostType] = useState('reel');
   const [newPostText, setNewPostText] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [urlError, setUrlError] = useState('');
+
   const [editingProfile, setEditingProfile] = useState(false);
   const [tempName, setTempName] = useState(currentUser.name);
   const [tempHandle, setTempHandle] = useState(currentUser.handle);
@@ -1025,6 +1040,7 @@ function VoxaInteractiveApp({ onBackToLanding }) {
   const handlePublishContent = (e) => {
     e.preventDefault();
     if (!newPostText.trim()) return;
+    setUrlError('');
 
     if (postType === 'status') {
       const newStatus = {
@@ -1040,26 +1056,40 @@ function VoxaInteractiveApp({ onBackToLanding }) {
       };
       setStories((prev) => [newStatus, ...prev]);
     } else {
+      let ytId = null;
+      if (youtubeUrl.trim()) {
+        ytId = extractYouTubeId(youtubeUrl);
+        if (!ytId) {
+          setUrlError('Link do YouTube inválido. Cole uma URL de vídeo ou YouTube Shorts.');
+          return;
+        }
+      }
+
       const newReel = {
         id: `r-${Date.now()}`,
         user: currentUser.handle.startsWith('@') ? currentUser.handle : `@${currentUser.handle}`,
         displayName: currentUser.name,
         verified: true,
-        category: 'Estúdio Fundador',
+        category: ytId ? 'YouTube Shorts / Embed' : 'Estúdio Fundador',
         avatar: currentUser.avatar,
-        image: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80',
+        image: ytId
+          ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
+          : 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80',
         videoUrl: DEMO_VIDEO_URL,
+        youtubeId: ytId,
         title: newPostText.trim(),
-        audio: `Áudio Original • ${currentUser.handle}`,
+        audio: ytId
+          ? `YouTube Audio • ${currentUser.handle}`
+          : `Áudio Original • ${currentUser.handle}`,
         likes: 1,
         comments: '0',
-        fullVideoTitle: `${newPostText.trim()} — Produção Completa 4K HDR`,
-        fullDuration: '12:40',
-        timestamp: '01:15',
+        fullVideoTitle: `${newPostText.trim()} — Produção Completa`,
+        fullDuration: ytId ? 'YouTube' : '12:40',
+        timestamp: '00:00',
         chapters: [
-          { time: '00:00', label: 'Introdução e contexto' },
-          { time: '01:15', label: 'Demonstração principal' },
-          { time: '08:30', label: 'Conclusões técnicas' }
+          { time: '00:00', label: 'Início da reprodução' },
+          { time: '01:15', label: 'Destaque principal' },
+          { time: '04:30', label: 'Encerramento' }
         ]
       };
       setReels((prev) => [newReel, ...prev]);
@@ -1067,6 +1097,7 @@ function VoxaInteractiveApp({ onBackToLanding }) {
     }
 
     setNewPostText('');
+    setYoutubeUrl('');
     setShowCreateModal(false);
   };
 
@@ -1182,4 +1213,241 @@ function VoxaInteractiveApp({ onBackToLanding }) {
                   {
                     id: Date.now() + 1,
                     sender: 'them',
-                    text: 'Recebido no Direct do Voxa. Obrigado
+                    text: 'Recebido no Direct do Voxa. Obrigado pelo contato!',
+                    time: 'Agora'
+                  }
+                ]
+              }
+            : c
+        )
+      );
+    }, 750);
+  };
+
+  const openFullVideoFromReel = (reel) => {
+    setCinemaVideo(reel);
+    setActiveTab('cinema');
+  };
+
+  const formatLikes = (num) => {
+    if (typeof num === 'string') return num;
+    if (num >= 1000) return `${(num / 1000).toFixed(1).replace('.', ',')} mil`;
+    return String(num);
+  };
+
+  const currentReel = reels[reelIdx] || reels[0];
+
+  return (
+    <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col">
+      {/* Barra Superior Institucional */}
+      <div className="bg-[#0D1322] border-b border-slate-800/80 px-4 sm:px-6 py-2 text-xs flex items-center justify-between">
+        <div className="flex items-center gap-2 text-slate-300">
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span className="font-medium">Ambiente de Demonstração • Voxa Studio OS</span>
+        </div>
+        <button
+          onClick={onBackToLanding}
+          className="text-slate-300 hover:text-white font-semibold flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Voltar à página institucional</span>
+        </button>
+      </div>
+
+      {/* Layout Principal */}
+      <div className="flex-1 max-w-6xl w-full mx-auto flex border-x border-slate-800/80 bg-[#090D16] relative overflow-hidden">
+        {/* Sidebar de Navegação Desktop */}
+        <aside className="hidden md:flex w-60 shrink-0 border-r border-slate-800/80 flex-col justify-between p-4 bg-[#0B101B]">
+          <div className="space-y-6">
+            <div className="px-2 pt-1">
+              <VoxaLogo dark />
+            </div>
+
+            <nav className="space-y-1">
+              {[
+                { id: 'feed', label: 'Feed Híbrido', icon: Home },
+                { id: 'reels', label: 'Reels Verticais', icon: Clapperboard },
+                { id: 'cinema', label: 'Cinema 4K', icon: Film },
+                { id: 'profile', label: 'Meu Canal', icon: User }
+              ].map((nav) => {
+                const Icon = nav.icon;
+                const active = activeTab === nav.id;
+                return (
+                  <button
+                    key={nav.id}
+                    onClick={() => setActiveTab(nav.id)}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-blue-600/15 text-white border border-blue-500/30'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${active ? 'text-blue-400' : ''}`} />
+                    <span>{nav.label}</span>
+                  </button>
+                );
+              })}
+
+              <button
+                onClick={() => setShowDirect(true)}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition cursor-pointer"
+              >
+                <span className="flex items-center gap-3">
+                  <Send className="w-4 h-4" />
+                  <span>Direct</span>
+                </span>
+                {totalUnread > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[11px] font-bold">
+                    {totalUnread}
+                  </span>
+                )}
+              </button>
+            </nav>
+
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition cursor-pointer"
+            >
+              <PlusSquare className="w-4 h-4" />
+              <span>Nova Publicação</span>
+            </button>
+          </div>
+
+          {/* Card do Usuário Logado */}
+          <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
+            <img
+              src={currentUser.avatar}
+              alt={currentUser.name}
+              className="w-9 h-9 rounded-full object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-white truncate flex items-center gap-1">
+                {currentUser.name}
+                <BadgeCheck className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              </p>
+              <p className="text-[11px] text-slate-400 truncate">{currentUser.handle}</p>
+            </div>
+          </div>
+        </aside>
+
+        {/* Área Central */}
+        <div className="flex-1 flex flex-col min-w-0 relative">
+          {/* Header Superior Interno */}
+          {activeTab !== 'reels' && (
+            <header className="h-14 px-4 sm:px-6 border-b border-slate-800/80 flex items-center justify-between gap-4 bg-[#090D16]/95 backdrop-blur-md sticky top-0 z-20">
+              <div className="md:hidden">
+                <VoxaLogo dark />
+              </div>
+
+              <div className="hidden sm:flex items-center flex-1 max-w-md relative">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Pesquisar criadores, cortes ou produções 4K..."
+                  className="w-full bg-slate-900/90 border border-slate-800 rounded-xl pl-9 pr-4 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="md:hidden inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-600 text-white cursor-pointer"
+                >
+                  <PlusSquare className="w-3.5 h-3.5" />
+                  <span>Criar</span>
+                </button>
+                <button
+                  onClick={() => setShowDirect(true)}
+                  className="relative p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
+                  aria-label="Direct"
+                >
+                  <Bell className="w-4 h-4" />
+                  {totalUnread > 0 && (
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400" />
+                  )}
+                </button>
+              </div>
+            </header>
+          )}
+
+          {/* ABA 1: FEED HÍBRIDO + DOCK LATERAL DE STATUS */}
+          {activeTab === 'feed' && (
+            <div className="flex-1 flex overflow-hidden pb-14 md:pb-0">
+              {/* Dock Lateral de Status */}
+              <div className="w-24 sm:w-56 shrink-0 border-r border-slate-800/80 bg-[#0B101B]/60 p-2.5 sm:p-4 overflow-y-auto space-y-3">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Status Ao Vivo
+                  </span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                </div>
+
+                <div className="space-y-2.5">
+                  {stories.map((story, idx) => (
+                    <button
+                      key={story.id}
+                      onClick={() => setActiveStoryIndex(idx)}
+                      className="w-full group relative rounded-xl overflow-hidden border border-slate-800 hover:border-blue-500/60 transition text-left cursor-pointer bg-slate-900"
+                    >
+                      <div className="relative h-24 sm:h-28 w-full">
+                        <img
+                          src={story.image}
+                          alt={story.name}
+                          className="w-full h-full object-cover opacity-75 group-hover:scale-105 transition duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#090D16] via-[#090D16]/40 to-transparent" />
+
+                        <div className="absolute top-2 left-2 p-[1.5px] rounded-full bg-gradient-to-tr from-blue-500 to-emerald-400">
+                          <img
+                            src={story.avatar}
+                            alt={story.name}
+                            className="w-7 h-7 rounded-full object-cover border border-[#090D16]"
+                          />
+                        </div>
+
+                        {story.isLive && (
+                          <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 text-[9px] font-extrabold uppercase">
+                            LIVE
+                          </span>
+                        )}
+
+                        <div className="absolute bottom-2 left-2.5 right-2.5">
+                          <p className="text-[11px] font-bold text-white truncate flex items-center gap-1">
+                            {story.user.split('.')[0]}
+                            {story.verified && (
+                              <BadgeCheck className="w-3 h-3 text-blue-400 shrink-0" />
+                            )}
+                          </p>
+                          <p className="hidden sm:block text-[10px] text-slate-300 truncate mt-0.5">
+                            {story.caption}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Stream Principal */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+                {filteredReels.map((item) => {
+                  const isLiked = !!likedIds[item.id];
+                  const displayLikes =
+                    typeof item.likes === 'number'
+                      ? formatLikes(item.likes + (isLiked ? 1 : 0))
+                      : item.likes;
+
+                  return (
+                    <article
+                      key={item.id}
+                      className="max-w-xl mx-auto rounded-2xl bg-[#0D1322] border border-slate-800/90 overflow-hidden shadow-lg"
+                    >
+                      {/* Cabeçalho do Post */}
+                      <div className="px-4 py-3.5 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={item.avatar}
+                            alt={item.user}
+                            className="w-9 h-9 rounded-full object-cover border border-slate-700"
